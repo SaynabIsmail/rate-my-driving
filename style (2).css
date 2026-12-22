@@ -1,0 +1,134 @@
+:root {
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 24px 16px;
+  background: #f2f2f2;
+  color: #222;
+  font: 16px/1.5 Arial, sans-serif;
+}
+
+h1 {
+  margin: 0 0 16px;
+  font-size: 26px;
+}
+
+h2 {
+  margin: 8px 0;
+  font-size: 20px;
+}
+
+/* the white box around each page */
+#home,
+#form,
+#result {
+  padding: 8px 16px;
+  background: #fff;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+}
+
+label {
+  font-weight: bold;
+}
+
+input[type=text],
+textarea {
+  width: 100%;
+  margin-top: 4px;
+  padding: 10px;
+  border: 1px solid #999;
+  border-radius: 4px;
+  font: inherit;
+}
+
+/* previous reviews */
+.review {
+  padding: 12px 0;
+  border-top: 1px solid #ddd;
+}
+
+.review p {
+  margin: 0;
+}
+
+.review p:first-child {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* live camera, flipped like a mirror */
+#video {
+  display: block;
+  width: 100%;
+  margin-bottom: 8px;
+  border-radius: 4px;
+  background: #000;
+  transform: scaleX(-1);
+}
+
+/* question and score tables */
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+td {
+  padding: 8px 0;
+  border-bottom: 1px solid #ddd;
+}
+
+td:last-child {
+  text-align: right;
+}
+
+td label {
+  font-weight: normal;
+}
+
+select {
+  min-width: 70px;
+  min-height: 44px;
+  padding: 0 8px;
+  font: inherit;
+}
+
+button {
+  width: 100%;
+  min-height: 44px;
+  border: 0;
+  border-radius: 4px;
+  background: #1a5fb4;
+  color: #fff;
+  font: inherit;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #154c90;
+}
+
+s {
+  margin-right: 6px;
+  color: #666;
+}
+
+#face,
+#preview {
+  max-width: 150px;
+  max-height: 200px;
+  border-radius: 4px;
+}
+
+[hidden] {
+  display: none !important;
+}

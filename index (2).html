@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rate my driving</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<h1>Rate my driving</h1>
+
+<div id="home">
+  <h2>Previous reviews</h2>
+  <p id="average"></p>
+  <div id="reviews"></div>
+  <p><button type="button" id="start">Leave a review</button></p>
+</div>
+
+<form id="form" hidden>
+  <p>Please fill this out honestly.</p>
+  <p><label for="name">Name:</label><br><input type="text" id="name" autocomplete="off"></p>
+  <p><b>Photo of yourself:</b></p>
+  <p><img id="preview" alt="Your photo" hidden></p>
+  <video id="video" autoplay playsinline muted hidden></video>
+  <button type="button" id="openCam">Take a photo</button>
+  <button type="button" id="snap" hidden>Snap</button>
+  <!-- only shown if the live camera can't open -->
+  <div id="backup" hidden>
+    <p>The live camera can't open here. Open this page in Safari or Chrome and allow the camera, or use this instead:</p>
+    <input type="file" id="pic" accept="image/*" capture="user" aria-label="Choose a photo">
+  </div>
+  <p>Rate each one out of 10:</p>
+  <table id="qs"></table>
+  <p><label for="note">Other comments:</label><br><textarea id="note" rows="3"></textarea></p>
+  <p><button type="submit">Submit</button></p>
+</form>
+
+<p id="wait" hidden></p>
+
+<div id="result" hidden>
+  <p><img id="face" alt="Your photo"></p>
+  <p id="who"></p>
+  <table id="rows"></table>
+  <p><b>Final score: 10/10</b></p>
+  <p id="verdict"></p>
+  <p id="said"></p>
+  <p>Scores under 10 were errors so they have been fixed. Please screenshot this and send it to me.</p>
+  <p><button type="button" id="again">Back to reviews</button></p>
+</div>
+
+<script>
+// 
+const DRIVER = 'Saynab';
+const QUESTIONS = [
+  'Driving overall',
+  'Parking',
+  'Music choice',
+  'Didn’t get us lost',
+  'Smoothness of braking',
+  'Conversation',
+  'Vibes'
+];
+
+const REVIEWS = [
+  { name: 'The passenger seat', score: 9, text: 'Always there for her. Has been gripped very tightly by several people.' },
+  { name: 'The handbrake', score: 6, text: 'Would like to be remembered more often.' },
+  { name: 'A speed bump', score: 2, text: 'She did not see me. I saw her.' },
+  { name: 'Google Maps', score: 4, text: 'I said left.' },
+  { name: 'The aux cord', score: 10, text: 'No notes.' }
+];
+const LOADING = ['Submitting...', 'Errors found. Fixing...'];
+const VERDICT = 'flawless.';
+
+
+const $ = id => document.getElementById(id);
+let img = '';
+const options = [1,2,3,4,5,6,7,8,9,10].map(n => `<option${n === 5 ? ' selected' : ''}>${n}</option>`).join('');
+$('qs').innerHTML = QUESTIONS.map((q, i) =>
+  `<tr><td><label for="r${i}">${q}</label></td><td><select id="r${i}">${options}</select></td></tr>`).join('');
+
+// ----- previous reviews -----
+$('average').textContent = `Average: 10/10 (${REVIEWS.length} reviews)`;
+REVIEWS.forEach(r => {
+  const box = document.createElement('div');
+  box.className = 'review';
+  const top = document.createElement('p');
+  const name = document.createElement('b');
+  name.textContent = r.name;
+  const score = document.createElement('span');
+  if (r.score < 10) {
+    const old = document.createElement('s');
+    old.textContent = r.score;
+    score.append(old);
+  }
+  score.append('10/10');
+  top.append(name, score);
+  const text = document.createElement('p');
+  text.textContent = r.text;
+  box.append(top, text);
+  $('reviews').append(box);
+});
+
+function openForm() {
+  $('home').hidden = true;
+  $('form').hidden = false;
+  scrollTo(0, 0);
+}
+$('start').addEventListener('click', openForm);
+
+function showPreview() {
+  $('preview').hidden = !img;
+  if (img) $('preview').src = img;
+  $('openCam').textContent = img ? 'Retake photo' : 'Take a photo';
+}
+
+// ----- live camera -----
+let stream = null;
+
+function stopCam() {
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  stream = null;
+  $('video').srcObject = null;
+  $('video').hidden = true;
+  $('snap').hidden = true;
+  $('openCam').hidden = false;
+}
+
+$('openCam').addEventListener('click', async () => {
+  saveForm(); // allowing the camera can reload the page
+  $('openCam').disabled = true;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
+    $('video').srcObject = stream;
+    $('video').hidden = false;
+    $('snap').hidden = false;
+    $('openCam').hidden = true;
+    $('preview').hidden = true;
+    $('backup').hidden = true;
+    await $('video').play();
+  } catch (err) {
+    stopCam();
+    showPreview();
+    $('backup').hidden = false;
+  }
+  $('openCam').disabled = false;
+});
+
+$('snap').addEventListener('click', () => {
+  const v = $('video');
+  if (!v.videoWidth) return; // camera still starting
+  const c = document.createElement('canvas');
+  c.width = v.videoWidth;
+  c.height = v.videoHeight;
+  const ctx = c.getContext('2d');
+  ctx.translate(c.width, 0);
+  ctx.scale(-1, 1); // mirror it so it matches what they saw
+  ctx.drawImage(v, 0, 0);
+  img = c.toDataURL('image/jpeg', 0.85);
+  stopCam();
+  showPreview();
+});
+
+// ----- keep answers through a reload -----
+const fields = ['name', 'note', ...QUESTIONS.map((q, i) => 'r' + i)];
+function saveForm() {
+  try { sessionStorage.setItem('answers', JSON.stringify(fields.map(id => $(id).value))); } catch (err) {}
+}
+try {
+  const saved = JSON.parse(sessionStorage.getItem('answers'));
+  if (saved) {
+    fields.forEach((id, i) => { $(id).value = saved[i]; });
+    openForm();
+  }
+  sessionStorage.removeItem('answers');
+} catch (err) {}
+
+$('pic').addEventListener('change', e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const rd = new FileReader();
+  rd.onload = () => { img = rd.result; showPreview(); };
+  rd.readAsDataURL(f);
+});
+
+$('form').addEventListener('submit', e => {
+  e.preventDefault();
+  stopCam();
+  try { sessionStorage.removeItem('answers'); } catch (err) {}
+  $('form').hidden = true;
+  $('wait').hidden = false;
+  let k = 0;
+  $('wait').textContent = LOADING[0];
+  const t = setInterval(() => {
+    k++;
+    if (k < LOADING.length) $('wait').textContent = LOADING[k];
+    else { clearInterval(t); done(); }
+  }, 1000);
+  scrollTo(0, 0);
+});
+
+function done() {
+  $('wait').hidden = true;
+  $('face').hidden = !img;
+  if (img) $('face').src = img;
+  $('who').textContent = 'Name: ' + ($('name').value.trim() || 'Anonymous');
+  $('rows').innerHTML = QUESTIONS.map((q, i) => {
+    const v = +$('r' + i).value;
+    return `<tr><td>${q}</td><td>${v < 10 ? `<s>${v}</s> ` : ''}10</td></tr>`;
+  }).join('');
+  $('verdict').textContent = `${DRIVER}'s driving: ${VERDICT}`;
+  const note = $('note').value.trim();
+  $('said').textContent = note ? 'Comments: ' + note : '';
+  $('result').hidden = false;
+}
+
+$('again').addEventListener('click', () => {
+  $('form').reset();
+  img = '';
+  showPreview();
+  $('result').hidden = true;
+  $('home').hidden = false;
+  scrollTo(0, 0);
+});
+</script>
+</body>
+</html>
